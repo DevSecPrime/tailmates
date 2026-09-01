@@ -26,6 +26,8 @@ import { UserRoles } from 'src/constants/user.constant';
 import { AuthUser } from 'src/decorators/auth-user.decorator';
 import { LogOutDto } from './dto/logout.dto';
 import { SocialLoginDto } from './dto/social-login.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
+import { plainToInstanceOption } from 'src/constants/app.constant';
 
 @ApiTags('Auth')
 @Controller('api/v1/auth')
@@ -92,10 +94,7 @@ export class AuthController {
     return {
       statusCode: HttpStatus.OK,
       message: i18n.t('translate.OTP_VERIFIED'),
-      data: plainToInstance(User, user, {
-        enableImplicitConversion: true,
-        excludeExtraneousValues: true,
-      }),
+      data: plainToInstance(User, user, plainToInstanceOption),
     };
   }
 
@@ -117,10 +116,7 @@ export class AuthController {
     return {
       statusCode: HttpStatus.OK,
       message: i18n.t('translate.LOGGED_IN'),
-      data: plainToInstance(User, user, {
-        enableImplicitConversion: true,
-        excludeExtraneousValues: true,
-      }),
+      data: plainToInstance(User, user, plainToInstanceOption),
     };
   }
 
@@ -147,6 +143,35 @@ export class AuthController {
     return {
       statusCode: HttpStatus.OK,
       message: i18n.t('translate.LOGGED_OUT'),
+    };
+  }
+
+  /**
+   * Register a new user
+   * @param registerUserDto
+   * @param i18n
+   * @returns
+   */
+  @Post('register')
+  @ApiOperation({
+    summary: 'Register a new user',
+    description: `
+  This endpoint registers a new user with email, password, and role.
+  - Checks if the email is already registered.
+  - Securely hashes the password before saving.
+  - Returns the newly created user without exposing the plain-text or hashed password.
+  `,
+  })
+  @HttpCode(HttpStatus.CREATED)
+  async register(
+    @Body() registerUserDto: RegisterUserDto,
+    @I18n() i18n: I18nContext<I18nTranslations>,
+  ) {
+    const user = await this.authService.registerUser(registerUserDto);
+    return {
+      statusCode: HttpStatus.CREATED,
+      message: i18n.t('translate.REGISTER_SUCCESS'),
+      data: plainToInstance(User, user, plainToInstanceOption),
     };
   }
 }

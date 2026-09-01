@@ -42,7 +42,6 @@ export class User {
   email: string;
 
   @Column({ nullable: true })
-  @Expose()
   password: string;
 
   @Column({ nullable: true, length: 6 })

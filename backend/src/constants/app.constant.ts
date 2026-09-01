@@ -1,6 +1,3 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
 export const BASE_URL = process.env.APP_URL;
 export const STORAGE_PATH = 'public/storage';
 export const IMAGE_EXTENSIONS = 'jpg|jpeg|png|gif|heic';
@@ -31,3 +28,9 @@ export enum AppVersionsStatus {
   OUTDATED = 1,
   OPTIONAL = 2,
 }
+
+
+export const plainToInstanceOption = {
+  enableImplicitConversion: true,
+  excludeExtraneousValues: true,
+};

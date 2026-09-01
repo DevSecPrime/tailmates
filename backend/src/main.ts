@@ -8,7 +8,7 @@ import session from 'express-session';
 import { join } from 'path';
 import { ConfigService } from '@nestjs/config';
 import { AllExceptionsFilter } from './helpers/all-exception-filter.helper';
-import { I18nValidationPipe } from 'nestjs-i18n';
+import { I18nValidationExceptionFilter, I18nValidationPipe } from 'nestjs-i18n';
 import morgan from 'morgan';
 
 async function bootstrap() {
@@ -69,21 +69,38 @@ async function bootstrap() {
     customSiteTitle: 'API Documentation',
   });
 
-  // Static assets & views
-  app.useStaticAssets(join(__dirname, '..', 'public'));
-  app.setBaseViewsDir(join(__dirname, '..', 'src/views'));
+    // Static Assets
+  app.useStaticAssets(join(process.cwd(), 'public'));
+  app.useStaticAssets(join(process.cwd(), 'dist/assets'));
+  app.useStaticAssets(join(process.cwd(), 'dist/views'));
+  app.setBaseViewsDir(join(process.cwd(), 'dist/views'));
   app.setViewEngine('ejs');
 
   app.use(morgan('dev'));
 
+    // Validation
+  app.useGlobalPipes(
+    new I18nValidationPipe({
+      transform: true,
+      whitelist: true,
+    }),
+  );
+  
+   // Exception filter
   const { httpAdapter } = app.get(HttpAdapterHost);
 
-  app.useGlobalFilters(new AllExceptionsFilter(httpAdapter));
-  app.useGlobalPipes(new I18nValidationPipe({ stopAtFirstError: true }));
+  app.useGlobalFilters(
+    new AllExceptionsFilter(httpAdapter),
+    new I18nValidationExceptionFilter({ detailedErrors: true }),
+  );
+  
 
-  const allowedOrigins = process.env.CORS_DOMAINS || '';
-
-  const allowedOriginsArray = allowedOrigins.split(',').map(item => item.trim());
+   // Cors
+  const allowedOrigins = configService.get<string>('CORS_DOMAINS') || '';
+  const allowedOriginsArray = allowedOrigins
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
 
   app.enableCors({
     origin: allowedOriginsArray,
@@ -100,8 +117,9 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(port, () => {
-    console.warn(`🚀 Application running on: ${appUrl}`);
+
+   await app.listen(configService.get<string>('PORT') as string, () => {
+    console.log(`Application running on: ${configService.get('APP_URL') as string}`);
   });
 }
 

@@ -24,6 +24,8 @@ import { SocialiteApple } from 'src/socialite/apple.socialite';
 import { SocialLoginDto } from './dto/social-login.dto';
 import { Languages } from 'src/constants/app.constant';
 import { I18nTranslations } from 'src/generated/i18n.generated';
+import { RegisterUserDto } from './dto/register-user.dto';
+import { encodePassword } from 'src/helpers/bcrypt.helper';
 
 @Injectable()
 export class AuthService {
@@ -86,19 +88,13 @@ export class AuthService {
     const email = sendVerificationCodeDto.email.trim().toLowerCase();
 
     // Predefined emails for testing (always get 000000)
-    const verifiedEmails = [
-      'aryan.uniqual@gmail.com',
-      'mark.studioera@gmail.com',
-      'priyesh.uniqual@gmail.com',
-    ];
+    const isTestModeOn = process.env.TEST_MODE_ON === 'true';
 
     // Fetch user once
     const existingUser = await this.userService.getUserByEmail(email);
 
     // 🔐 Generate OTP (secure + deterministic for whitelisted emails)
-    const verificationCode = verifiedEmails.includes(email)
-      ? '000000'
-      : randomInt(100000, 999999).toString();
+    const verificationCode = isTestModeOn ? '000000' : randomInt(100000, 999999).toString();
 
     const verificationCodeExpiresAt = moment().add(10, 'minutes').toDate();
 
@@ -129,7 +125,7 @@ export class AuthService {
     const user = await this.userService.createOrUpdate(payload, existingUser?.id ?? null);
 
     // ✉️ Send verification email
-    if (!verifiedEmails.includes(email)) {
+    if (!isTestModeOn) {
       await this.sendVerifyAccountMail(user);
     }
   }
@@ -259,5 +255,31 @@ export class AuthService {
       this.accessTokenService.revokeToken(authUser.jti),
       this.refreshTokenService.revokeTokenUsingJti(authUser.jti),
     ]);
+  }
+
+  /**
+   * Register user
+   * @param registerUserDto
+   * @returns
+   */
+  async registerUser(registerUserDto: RegisterUserDto): Promise<User> {
+    const email = registerUserDto.email.trim().toLowerCase();
+
+    const existingUser = await this.userService.getUserByEmail(email);
+    if (existingUser) {
+      throw new ConflictException(this.i18n.t('exception.EMAIL_USER_ALREADY_REGISTERED'));
+    }
+
+    const hashedPassword = encodePassword(registerUserDto.password);
+
+    const newUser = await this.userService.createOrUpdate({
+      email,
+      password: hashedPassword,
+      role: registerUserDto.role,
+      isValidUser: true,
+    });
+
+    delete newUser.password;
+    return newUser;
   }
 }
