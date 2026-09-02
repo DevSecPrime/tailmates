@@ -3,7 +3,6 @@ export enum UserRoles {
   ADMIN = 'admin',
   DOCTOR = 'doctor',
   BREEDER = 'breeder',
-  PARENT = 'parent',
 }
 
 export enum AdminRoles {

@@ -38,7 +38,9 @@ export class SendVerificationCodeDto {
   @IsEnum(UserRoles, {
     message: i18nValidationMessage('validation.isEnum', {
       property: 'role',
-      enum: Object.values(UserRoles).filter((role) => ![UserRoles.ADMIN].includes(role)).join(', '),
+      enum: Object.values(UserRoles)
+        .filter(role => ![UserRoles.ADMIN].includes(role))
+        .join(', '),
     }),
   })
   role: UserRoles;

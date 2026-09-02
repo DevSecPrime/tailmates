@@ -15,7 +15,6 @@ import { AppHeaders } from 'src/decorators/app-headers.decorator';
 import { JwtAuthGuard } from 'src/passport/jwt-auth.guard';
 import { RolesGuard } from 'src/passport/roles.guard';
 import { Roles } from 'src/decorators/roles.decorator';
-import { UserRoles } from 'src/constants/user.constant';
 import { AuthUser } from 'src/decorators/auth-user.decorator';
 import { I18n, I18nContext } from 'nestjs-i18n';
 import { User } from './entities/user.entity';
@@ -29,6 +28,7 @@ import {
   USER_RESPONSE,
 } from 'src/constants/swagger.constant';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { ALL_USERS_ROLES, plainToInstanceOption } from 'src/constants/app.constant';
 
 @ApiTags('User')
 @Controller('api/v1/user')
@@ -51,17 +51,14 @@ export class UserController {
   @ApiResponse(USER_RESPONSE)
   @ApiResponse(UNAUTHORIZE_RESPONSE)
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRoles.USER)
+  @Roles(...ALL_USERS_ROLES)
   async getProfile(@AuthUser() authUser: User, @I18n() i18n: I18nContext<I18nTranslations>) {
     const user = await this.userService.getUserDetails(authUser.uid);
 
     return {
       statusCode: HttpStatus.OK,
       message: i18n.t('translate.SUCCESS'),
-      data: plainToInstance(User, user, {
-        excludeExtraneousValues: true,
-        enableImplicitConversion: true,
-      }),
+      data: plainToInstance(User, user, plainToInstanceOption),
     };
   }
 
@@ -78,7 +75,7 @@ export class UserController {
   @ApiResponse(BAD_REQUEST_RESPONSE)
   @ApiResponse(UNAUTHORIZE_RESPONSE)
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRoles.USER)
+  @Roles(...ALL_USERS_ROLES)
   async deleteAccount(
     @AuthUser() authUser: User,
     @Body() deleteAccountDto: DeleteAccountDto,

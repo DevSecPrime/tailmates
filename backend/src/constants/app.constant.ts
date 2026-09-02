@@ -1,3 +1,5 @@
+import { UserRoles } from './user.constant';
+
 export const BASE_URL = process.env.APP_URL;
 export const STORAGE_PATH = 'public/storage';
 export const IMAGE_EXTENSIONS = 'jpg|jpeg|png|gif|heic';
@@ -29,8 +31,9 @@ export enum AppVersionsStatus {
   OPTIONAL = 2,
 }
 
-
 export const plainToInstanceOption = {
   enableImplicitConversion: true,
   excludeExtraneousValues: true,
 };
+
+export const ALL_USERS_ROLES = [UserRoles.USER, UserRoles.BREEDER, UserRoles.DOCTOR];

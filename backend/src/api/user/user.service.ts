@@ -6,7 +6,7 @@ import { generateUniqueId } from 'src/helpers/utils.helper';
 import { I18nService } from 'nestjs-i18n';
 import { Improvement } from './entities/improvement.entity';
 import { DeleteAccountDto } from './dto/delete-account.dto';
-import { ProviderTypes } from 'src/constants/user.constant';
+import { ProviderTypes, UserRoles } from 'src/constants/user.constant';
 
 @Injectable()
 export class UserService {
@@ -23,10 +23,11 @@ export class UserService {
    * @param email email of the user
    * @returns
    */
-  async getUserByEmail(email: string): Promise<User> {
+  async getUserByEmail(email: string, role: UserRoles): Promise<User> {
     const user = await this.userRepository
       .createQueryBuilder('user')
       .where('user.email = :email', { email })
+      .andWhere('user.role = :role', { role })
       .andWhere('user.deletedAt IS NULL')
       .getOne();
 

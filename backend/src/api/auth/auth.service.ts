@@ -91,7 +91,7 @@ export class AuthService {
     const isTestModeOn = process.env.TEST_MODE_ON === 'true';
 
     // Fetch user once
-    const existingUser = await this.userService.getUserByEmail(email);
+    const existingUser = await this.userService.getUserByEmail(email, sendVerificationCodeDto.role);
 
     // 🔐 Generate OTP (secure + deterministic for whitelisted emails)
     const verificationCode = isTestModeOn ? '000000' : randomInt(100000, 999999).toString();
@@ -139,7 +139,7 @@ export class AuthService {
     verifyVerificationCodeDto: VerifyVerificationCodeDto,
   ): Promise<User> {
     const { email, verificationCode } = verifyVerificationCodeDto;
-    const user = await this.userService.getUserByEmail(email);
+    const user = await this.userService.getUserByEmail(email, verifyVerificationCodeDto.role);
     if (!user) {
       throw new NotFoundException(
         this.i18n.t('exception.NOT_FOUND', { args: { property: 'user' } }),
@@ -157,7 +157,7 @@ export class AuthService {
     const data = {
       verificationCode: null,
       verificationCodeExpiresAt: null,
-      verifiedAt: moment().toDate(),
+      verifiedAt: moment.utc().toDate(),
     };
 
     const verifiedUser = await this.userService.createOrUpdate(data, user.id);
@@ -201,7 +201,10 @@ export class AuthService {
     socialUser.providerType = socialLoginDto.providerType;
 
     /* Check if a user exists with this email */
-    const existingUser = await this.userService.getUserByEmail(socialUser.email);
+    const existingUser = await this.userService.getUserByEmail(
+      socialUser.email,
+      socialLoginDto.role,
+    );
 
     if (existingUser && existingUser.deletedAt) {
       throw new BadRequestException(i18n.t('exception.ACCOUNT_DISABLED'));
@@ -227,7 +230,7 @@ export class AuthService {
       : await this.userService.createOrUpdate({
           ...socialUser,
           isFirstTimeUser: true,
-          verifiedAt: moment().toDate(),
+          verifiedAt: moment.utc().toDate(),
           fullName: socialLoginDto.fullName,
           language: i18n?.lang ?? Languages.EN,
           isValidUser: true,
@@ -265,7 +268,7 @@ export class AuthService {
   async registerUser(registerUserDto: RegisterUserDto): Promise<User> {
     const email = registerUserDto.email.trim().toLowerCase();
 
-    const existingUser = await this.userService.getUserByEmail(email);
+    const existingUser = await this.userService.getUserByEmail(email, registerUserDto.role);
     if (existingUser) {
       throw new ConflictException(this.i18n.t('exception.EMAIL_USER_ALREADY_REGISTERED'));
     }
@@ -276,10 +279,13 @@ export class AuthService {
       email,
       password: hashedPassword,
       role: registerUserDto.role,
+      verifiedAt: moment.utc().toDate(),
       isValidUser: true,
     });
 
     delete newUser.password;
-    return newUser;
+
+    const authentication = await this.generateTokens(newUser);
+    return { ...newUser, authentication };
   }
 }

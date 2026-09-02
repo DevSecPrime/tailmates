@@ -69,7 +69,7 @@ async function bootstrap() {
     customSiteTitle: 'API Documentation',
   });
 
-    // Static Assets
+  // Static Assets
   app.useStaticAssets(join(process.cwd(), 'public'));
   app.useStaticAssets(join(process.cwd(), 'dist/assets'));
   app.useStaticAssets(join(process.cwd(), 'dist/views'));
@@ -78,24 +78,23 @@ async function bootstrap() {
 
   app.use(morgan('dev'));
 
-    // Validation
+  // Validation
   app.useGlobalPipes(
     new I18nValidationPipe({
       transform: true,
       whitelist: true,
     }),
   );
-  
-   // Exception filter
+
+  // Exception filter
   const { httpAdapter } = app.get(HttpAdapterHost);
 
   app.useGlobalFilters(
     new AllExceptionsFilter(httpAdapter),
     new I18nValidationExceptionFilter({ detailedErrors: true }),
   );
-  
 
-   // Cors
+  // Cors
   const allowedOrigins = configService.get<string>('CORS_DOMAINS') || '';
   const allowedOriginsArray = allowedOrigins
     .split(',')
@@ -117,8 +116,7 @@ async function bootstrap() {
     }),
   );
 
-
-   await app.listen(configService.get<string>('PORT') as string, () => {
+  await app.listen(configService.get<string>('PORT') as string, () => {
     console.log(`Application running on: ${configService.get('APP_URL') as string}`);
   });
 }
