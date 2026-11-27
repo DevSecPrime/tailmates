@@ -37,6 +37,18 @@ export class User {
   @Expose()
   role: UserRoles | string;
 
+  @Column({ nullable: true, length: '10' })
+  @Expose()
+  isoCode: string;
+
+  @Column({ nullable: true, length: '6' })
+  @Expose()
+  countryCode: string;
+
+  @Column({ nullable: true })
+  @Expose()
+  phoneNumber: string;
+
   @Column({ nullable: true, length: 100 })
   @Expose()
   email: string;
